@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.sliding_window import max_sliding_window_brute, max_sliding_window_deque
+from src.sliding_window import max_sliding_window_brute, max_sliding_window_heap
 
 
 def median_runtime(function, nums, k, repeats):
@@ -39,20 +39,25 @@ def main():
     rows = []
     for n, k in cases:
         nums = [rng.randint(-1_000_000, 1_000_000) for _ in range(n)]
+        # Check that both algorithms produce the same answer.
         expected = max_sliding_window_brute(nums, k)
-        actual = max_sliding_window_deque(nums, k)
+        actual = max_sliding_window_heap(nums, k)
         if actual != expected:
             raise AssertionError(f"Output mismatch for n={n}, k={k}")
 
-        brute_seconds = median_runtime(max_sliding_window_brute, nums, k, repeats)
-        deque_seconds = median_runtime(max_sliding_window_deque, nums, k, repeats)
+        brute_seconds = median_runtime(
+            max_sliding_window_brute, nums, k, repeats
+        )
+        heap_seconds = median_runtime(
+            max_sliding_window_heap, nums, k, repeats
+        )
         rows.append({
             "n": n,
             "k": k,
             "repeats": repeats,
             "brute_median_seconds": f"{brute_seconds:.9f}",
-            "deque_median_seconds": f"{deque_seconds:.9f}",
-            "speedup": f"{brute_seconds / deque_seconds:.2f}",
+            "heap_median_seconds": f"{heap_seconds:.9f}",
+            "speedup": f"{brute_seconds / heap_seconds:.2f}",
         })
         print(rows[-1])
 
