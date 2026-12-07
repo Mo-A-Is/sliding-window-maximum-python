@@ -3,8 +3,7 @@
 All functions require 1 <= k <= len(nums). Output space is not counted as
 auxiliary space in the complexity discussion.
 """
-
-from collections import deque
+import heapq # First change
 from typing import List, Sequence, Tuple
 
 
@@ -18,7 +17,7 @@ def _validate(nums: Sequence[int], k: int) -> None:
 
 
 def max_sliding_window_brute(nums: Sequence[int], k: int) -> List[int]:
-    """Return each window maximum by scanning each window. O(nk) time."""
+    """Return each window maximum by scanning each window. O(nk) time and O(k) auxiliary space."""
     _validate(nums, k)
     result = []
     for left in range(len(nums) - k + 1):
@@ -26,25 +25,27 @@ def max_sliding_window_brute(nums: Sequence[int], k: int) -> List[int]:
     return result
 
 
-def max_sliding_window_deque(nums: Sequence[int], k: int) -> List[int]:
-    """Return each window maximum using a monotonic decreasing deque. O(n)."""
+def max_sliding_window_heap(nums: Sequence[int], k: int) -> List[int]:
+    """Return each window maximum using a max heap. O(nlogn) time and O(n) auxiliary space."""
     _validate(nums, k)
-    candidates = deque()  # indices, values decrease from front to back
+    candidates = [] # indices, values decrease from front to back
     result = []
 
     for i, value in enumerate(nums):
-        # Remove indices that have fallen outside the current window.
-        while candidates and candidates[0] <= i - k:
-            candidates.popleft()
 
-        # A newer value >= an older value dominates the older candidate.
-        while candidates and nums[candidates[-1]] <= value:
-            candidates.pop()
+        # Add the current number and its index.
+        heapq.heappush(candidates, (-value, i))
+        # Remove numbers outside the current window.
+        while candidates and candidates[0][1] <= i - k:
+            heapq.heappop(candidates)
 
-        candidates.append(i)
+
+        # We gonna save the largest number when the window is complete.
+
+
 
         if i >= k - 1:
-            result.append(nums[candidates[0]])
+            result.append(-candidates[0][0])
 
     return result
 
@@ -52,7 +53,7 @@ def max_sliding_window_deque(nums: Sequence[int], k: int) -> List[int]:
 def max_min_sliding_window_brute(
     nums: Sequence[int], k: int
 ) -> Tuple[List[int], List[int]]:
-    """Return (window_maxima, window_minima) using direct scans. O(nk)."""
+    """Return maximum and minimum using direct scans. O(nk) time and O(k) auxiliary space."""
     _validate(nums, k)
     maxima, minima = [], []
     for left in range(len(nums) - k + 1):
@@ -62,34 +63,29 @@ def max_min_sliding_window_brute(
     return maxima, minima
 
 
-def max_min_sliding_window_deques(
+def max_min_sliding_window_heaps(
     nums: Sequence[int], k: int
 ) -> Tuple[List[int], List[int]]:
-    """Return maxima and minima using two monotonic deques. O(n)."""
+    """Return maxima and minima using two heaps. O(nlogn) time and O(n) auxiliary space."""
     _validate(nums, k)
-    max_candidates = deque()  # values decrease from front to back
-    min_candidates = deque()  # values increase from front to back
+    max_heap = []  
+    min_heap = []  
     maxima, minima = [], []
 
     for i, value in enumerate(nums):
+
+        heapq.heappush(max_heap, (-value, i))
+        heapq.heappush(min_heap, (value, i))
         # Expire indices outside the current window.
-        while max_candidates and max_candidates[0] <= i - k:
-            max_candidates.popleft()
-        while min_candidates and min_candidates[0] <= i - k:
-            min_candidates.popleft()
+        while max_heap and max_heap[0][1]<= i - k:
+            heapq.heappop(max_heap)
+        while min_heap and min_heap[0][1] <= i - k:
+            heapq.heappop(min_heap)
 
-        # Keep only useful candidates for the maximum.
-        while max_candidates and nums[max_candidates[-1]] <= value:
-            max_candidates.pop()
-        max_candidates.append(i)
-
-        # Keep only useful candidates for the minimum.
-        while min_candidates and nums[min_candidates[-1]] >= value:
-            min_candidates.pop()
-        min_candidates.append(i)
+        # Saving the maximum and minimum
 
         if i >= k - 1:
-            maxima.append(nums[max_candidates[0]])
-            minima.append(nums[min_candidates[0]])
+            maxima.append(-max_heap[0][0])
+            minima.append(min_heap[0][0])
 
     return maxima, minima
